@@ -62,7 +62,7 @@ export function AccountProfile({ profile, email, loadError, reload, onExpired, o
       {notice && <p className="success-message" role="status">{notice}</p>}
     </form>
     <section className="profile-details" aria-labelledby="account-details"><h2 id="account-details">ข้อมูลบัญชี</h2><dl>
-      <div><Mail size={20}/><div><dt>อีเมลเข้าสู่ระบบ</dt><dd>{email}</dd></div></div>
+      <div><Mail size={20}/><div><dt>อีเมลบัญชี</dt><dd>{email}</dd></div></div>
       <div><Clock3 size={20}/><div><dt>เขตเวลารายงาน</dt><dd>Asia/Bangkok <span>UTC+7</span></dd></div></div>
       <div><ShieldCheck size={20}/><div><dt>พื้นที่ส่วนตัว</dt><dd>บันทึกและรูปภาพแสดงเฉพาะบัญชีของคุณ</dd></div></div>
     </dl><button className="secondary-button profile-logout" disabled={busy} onClick={async () => { setBusy(true); await onLogout(); }}><LogOut size={18}/> ออกจากระบบ</button></section>

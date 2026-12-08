@@ -27,3 +27,17 @@ Browser tests use mocked API responses, not a live Supabase account. Verified ed
 ## Typography update
 
 User-requested Prompt / Kanit / Mitr now use dedicated roles via next/font/google (Thai + Latin, self-hosted at build). Browser checks assert Prompt body, Kanit headings and Mitr brand computed styles, and repeat all interaction tests at 1440/390/360 widths. Inspected login, overview, trade form and profile captures with loaded fonts. Prompt inputs remain 16px and Thai headings have zero tracking. Mechanical type scan returned no findings.
+
+## Calendar trade counts
+
+Calendar day cells show the number of closed trades alongside daily P&L. The heading shows the month's count for the selected currency. Selecting a day displays its Thai date, exact count (or a no-trades message), and net P&L. A note defines one closed entry as one round, grouped by the closing date in Asia/Bangkok. Uses existing report data; no migration required.
+
+Validated lint, typecheck, build and 95 tests; browser mocks verify the daily count and empty-day state, with no mobile horizontal overflow. Visually inspected the 360px calendar capture. Impeccable detector returned no findings.
+
+## December 8 mobile and username verification
+
+Passed lint, typecheck, production build and 102 automated tests. Added SQL permission tests for admin-assigned usernames, private resolver access, and strategy deletion preserving history. Added API tests for username normalization, rejected legacy email body, missing-secret fail-closed behavior, generic unknown-user error, publishable-key password verification, and strategy owner filtering.
+
+Browser API-mocked flows passed in Edge and Playwright WebKit with touch enabled: select all six assets (WebKit option taps), enter a loss using the +/- control and assert -15000 cents saved, remove a strategy, create/edit/delete trades, upload images, profile and logout. Verified 1440/390/360 layouts and inspected WebKit mobile form. WebKit on Windows is not a physical iPhone test; native iOS keyboard and picker confirmation remains required. No live migration, secret configuration, username assignment, push or deployment was performed.
+
+Impeccable detector returned no findings. Independent narrow review disposition: ship; real-device and live deployment limitations remain as above.

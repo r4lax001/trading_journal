@@ -38,7 +38,7 @@ async function report(token) {
 
 try {
   for (const key of ['A', 'B']) {
-    const result = await api('/auth/login', null, 'POST', { email: env[`TEST_USER_${key}_EMAIL`], password: env[`TEST_USER_${key}_PASSWORD`] });
+    const result = await api('/auth/login', null, 'POST', { username: env[`TEST_USER_${key}_USERNAME`], password: env[`TEST_USER_${key}_PASSWORD`] });
     expectStatus(result, 200, `Login ${key}`);
     sessions.push(result.data.data.session);
     pass(`Login account ${key}`);

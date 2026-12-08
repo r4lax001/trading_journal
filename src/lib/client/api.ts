@@ -39,12 +39,12 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   }
   return body as T;
 }
-export async function login(email: string, password: string) {
+export async function login(username: string, password: string) {
   try {
-    const result = await request<{ data: { session: Session } }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+    const result = await request<{ data: { session: Session } }>("/auth/login", { method: "POST", body: JSON.stringify({ username, password }) });
     saveSession(result.data.session); return result.data.session;
   } catch (error) {
-    if (error instanceof ClientError && error.status === 401) throw new ClientError("อีเมลหรือรหัสผ่านไม่ถูกต้อง", 401);
+    if (error instanceof ClientError && error.status === 401) throw new ClientError("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
     throw error;
   }
 }

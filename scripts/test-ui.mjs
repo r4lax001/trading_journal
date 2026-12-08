@@ -1,7 +1,7 @@
-import {chromium} from '@playwright/test';
+import {chromium, webkit} from '@playwright/test';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({channel:'msedge',headless:true});
-const page=await browser.newPage({viewport:{width:1440,height:1000}});
+const browser=process.env.UI_WEBKIT ? await webkit.launch({headless:true}) : await chromium.launch({channel:'msedge',headless:true});
+const page=await browser.newPage({viewport:{width:1440,height:1000},hasTouch:!!process.env.UI_WEBKIT});
 const errors=[];page.on('pageerror', e=>errors.push(e.message));
 const session={access_token:'mock',refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'11111111-1111-4111-8111-111111111111',email:'preview@example.com'}};
 let profile={display_name:'',avatar_path:null,avatar_url:null}; let trades=[]; let strategies=[]; const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5WQAAAAASUVORK5CYII=';
@@ -12,6 +12,7 @@ await page.route('**/api/**',async route=>{
  if(path==='/api/auth/login') data={data:{session}};
  else if(path==='/api/profile'){if(req.method()==='PUT')profile.display_name=req.postDataJSON().display_name;data={data:profile};}
  else if(path==='/api/profile/avatar'){profile.avatar_path=req.method()==='DELETE'?null:'owner/avatar.png';profile.avatar_url=profile.avatar_path?image:null;data={data:profile};}
+ else if(path.startsWith('/api/strategies/')&&req.method()==='DELETE'){strategies=[];await route.fulfill({status:204});return;}
  else if(path==='/api/strategies'){ if(req.method()==='POST'){const name=req.postDataJSON().name;const item={id:'strategy-1',name};strategies.push(item);data={data:item};}else data={data:strategies};}
  else if(path.endsWith('/image')){if(req.method()==='POST'){trades[0].image_path='test/image.png';data={data:{image_path:'test/image.png'}};}else data={data:{url:image}};}
  else if(path==='/api/reports'){
@@ -34,7 +35,7 @@ try{
  assert.match(fontRoles.body,/Prompt/i); assert.match(fontRoles.heading,/Kanit/i); assert.match(fontRoles.brand,/Mitr/i);
  await page.getByRole('button',{name:'เข้าสู่ระบบ',exact:true}).waitFor();
  await page.evaluate(()=>window.scrollTo(0,0)); await page.screenshot({path:'.impeccable/review/login-desktop.png',fullPage:true});
- await page.getByLabel('อีเมล',{exact:true}).fill('preview@example.com');
+ await page.getByLabel('ชื่อผู้ใช้',{exact:true}).fill('preview');
  await page.getByLabel('รหัสผ่าน',{exact:true}).fill('test-only');
  await page.getByRole('button',{name:'เข้าสู่ระบบ',exact:true}).click();
  await page.getByText('เริ่มต้นจากเทรดแรกของคุณ').waitFor();
@@ -43,7 +44,11 @@ try{
  await page.getByRole('button',{name:/สินทรัพย์ XAUUSD/}).click();
  await page.getByRole('option',{name:/EURUSD/}).waitFor();
  await page.screenshot({path:'.impeccable/review/asset-dropdown.png',fullPage:true});
- await page.getByRole('option',{name:/XAUUSD/}).click();
+ for (const symbol of ['EURUSD','USDJPY','BTCUSD','NAS100','US30','XAUUSD']) {
+ if(process.env.UI_WEBKIT) await page.getByRole('option',{name:new RegExp(symbol)}).tap(); else await page.getByRole('option',{name:new RegExp(symbol)}).click();
+ assert.equal(await page.locator('input[name=symbol]').inputValue(),symbol);
+ if(symbol!=='XAUUSD') await page.locator('.asset-trigger').click();
+ }
  assert.equal(await page.locator('input[name=fees]').count(),0);
  await page.getByRole('button',{name:'สร้างกลยุทธ์',exact:true}).click();
  await page.getByLabel('ชื่อกลยุทธ์ใหม่',{exact:true}).fill('Pullback');
@@ -66,14 +71,26 @@ try{
  }
  await page.getByRole('button',{name:'ปฏิทิน',exact:true}).click();
  await page.getByRole('button',{name:new RegExp(month+'-03')}).click();
+ assert.equal(await page.locator('.calendar-trade-count').textContent(),'1 รอบ');
+ await page.getByText('เทรดทั้งหมด 1 รอบ',{exact:true}).waitFor();
+ await page.getByRole('button',{name:new RegExp(month+'-04')}).click();
+ await page.getByText('ไม่มีรายการเทรดในวันนี้',{exact:true}).waitFor();
+ await page.getByRole('button',{name:new RegExp(month+'-03')}).click();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Calendar has no horizontal overflow');
  await page.evaluate(()=>window.scrollTo(0,0)); await page.screenshot({path:'.impeccable/review/mobile-calendar.png',fullPage:true});
  await page.getByRole('button',{name:'ประวัติเทรด',exact:true}).click();
  await page.getByRole('button',{name:'ดูและแก้ไข XAUUSD'}).click();
  assert.equal(await page.locator('#strategy-select').inputValue(),'Pullback');
  await page.getByLabel('กำไร / ขาดทุนสุทธิ',{exact:true}).fill('150');
+ await page.getByRole('button',{name:'สลับกำไรหรือขาดทุน'}).click();
+ assert.equal(await page.locator('#net-pnl').inputValue(),'-150');
+ await page.getByRole('button',{name:'ลบกลยุทธ์ที่เลือก',exact:true}).click();
+ await page.getByRole('button',{name:'ยืนยันลบกลยุทธ์',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#strategy-select').value==='');
+ assert.equal(strategies.length,0);
  await page.evaluate(()=>window.scrollTo(0,0)); await page.screenshot({path:'.impeccable/review/mobile-form.png',fullPage:true});
  await page.getByRole('button',{name:'บันทึกเทรด',exact:true}).click();
- assert.equal(trades[0].net_pnl_cents,15000);
+ assert.equal(trades[0].net_pnl_cents,-15000);
  await page.getByRole('button',{name:'ดูและแก้ไข XAUUSD'}).click();
  await page.getByRole('button',{name:'ลบรายการนี้',exact:true}).click();
  await page.getByRole('button',{name:'ยืนยันลบรายการ',exact:true}).click();

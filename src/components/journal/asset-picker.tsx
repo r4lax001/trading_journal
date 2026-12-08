@@ -27,7 +27,7 @@ export function AssetPicker({ value, onChange }: { value: string; onChange: (val
     container.current?.querySelector<HTMLButtonElement>(`[data-selected="true"]`)?.focus();
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
-  return <div className="asset-picker" ref={container} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+  return <div className="asset-picker" ref={container} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
     <span className="field-label" id="asset-label">สินทรัพย์</span>
     <input type="hidden" name="symbol" value={value}/>
     <button ref={button} type="button" className="asset-trigger" aria-labelledby="asset-label asset-value" aria-haspopup="listbox" aria-expanded={open} aria-controls="asset-options" onClick={() => setOpen(!open)} onKeyDown={e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } }}>

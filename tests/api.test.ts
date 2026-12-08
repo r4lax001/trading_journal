@@ -1,3 +1,4 @@
+import { DELETE as deleteStrategy } from "@/app/api/strategies/[id]/route";
 import { GET as profileGet, PUT as profilePut } from "@/app/api/profile/route";
 import { POST as avatarPost, DELETE as avatarDelete } from "@/app/api/profile/avatar/route";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,10 +34,12 @@ function databaseRequest() {
 }
 
 beforeEach(() => {
+  vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
   vi.stubEnv("SUPABASE_URL", "https://journal.test");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "public-test-key");
   upstream = vi.fn(async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.includes("/rpc/resolve_login_username")) return reply("alice@example.com");
     if (url.includes("/auth/v1/user")) return reply(user);
     if (url.includes("/auth/v1/token")) return reply(session);
     if (url.includes("/auth/v1/logout")) return new Response(null, { status: 204 });
@@ -69,20 +72,20 @@ describe("authentication and transport", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
   it("signs in and rotates refresh tokens", async () => {
-    expect((await login(req("auth/login", "POST", { email: user.email, password: "example-password" }, null))).status).toBe(200);
+    expect((await login(req("auth/login", "POST", { username: "alice", password: "example-password" }, null))).status).toBe(200);
     expect((await refresh(req("auth/refresh", "POST", { refresh_token: "old-refresh" }, null))).status).toBe(200);
     const call = upstream.mock.calls.find(([url]) => String(url).includes("grant_type=refresh_token"));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ refresh_token: "old-refresh" });
   });
   it("keeps credential errors generic", async () => {
-    upstream.mockResolvedValue(reply({ msg: "user does not exist", code: "invalid_credentials" }, 400));
-    const response = await login(req("auth/login", "POST", { email: user.email, password: "wrong" }));
+    upstream.mockImplementation(async (input) => String(input).includes("/rpc/resolve_login_username") ? reply("alice@example.com") : reply({ msg: "user does not exist", code: "invalid_credentials" }, 400));
+    const response = await login(req("auth/login", "POST", { username: "alice", password: "wrong" }));
     expect(response.status).toBe(401);
     expect(await response.text()).not.toContain("does not exist");
   });
   it("preserves Supabase rate limiting", async () => {
-    upstream.mockResolvedValue(reply({ msg: "rate limited" }, 429));
-    expect((await login(req("auth/login", "POST", { email: user.email, password: "wrong" }))).status).toBe(429);
+    upstream.mockImplementation(async (input) => String(input).includes("/rpc/resolve_login_username") ? reply("alice@example.com") : reply({ msg: "rate limited" }, 429));
+    expect((await login(req("auth/login", "POST", { username: "alice", password: "wrong" }))).status).toBe(429);
   });
   it("logs out the current session using the user JWT", async () => {
     expect((await logout(req("auth/logout", "POST"))).status).toBe(200);
@@ -182,5 +185,37 @@ describe("profile API", () => {
     const response = await avatarPost(new Request("http://localhost/api/profile/avatar",{method:"POST",headers:{Authorization:"Bearer test-token","Content-Type":"image/svg+xml"},body:"<svg/>"}));
     expect(response.status).toBe(415);
     expect(upstream).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("username login and strategy deletion", () => {
+  it("normalizes usernames and verifies passwords through the regular auth client", async () => {
+    expect((await login(req("auth/login","POST",{username:" Alice ",password:"test-password"},null))).status).toBe(200);
+    const resolve=upstream.mock.calls.find(([url])=>String(url).includes("resolve_login_username"));
+    expect(JSON.parse(String(resolve?.[1]?.body))).toEqual({p_username:"alice"});
+    const signIn=upstream.mock.calls.find(([url])=>String(url).includes("/auth/v1/token"));
+    expect(JSON.parse(String(signIn?.[1]?.body))).toMatchObject({email:"alice@example.com",password:"test-password"});
+    expect(new Headers(signIn?.[1]?.headers).get("apikey")).toBe("public-test-key");
+  });
+  it("fails closed when the server secret is missing", async () => {
+    vi.stubEnv("SUPABASE_SECRET_KEY","");
+    expect((await login(req("auth/login","POST",{username:"alice",password:"test"},null))).status).toBe(503);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("does not accept the previous email login body", async () => {
+    expect((await login(req("auth/login","POST",{email:"alice@example.com",password:"test"},null))).status).toBe(400);
+  });
+  it("uses generic errors for unknown usernames without disclosing the mapping", async () => {
+    upstream.mockImplementation(async(input) => String(input).includes("resolve_login_username") ? reply(null) : reply({msg:"bad credentials"},400));
+    const response=await login(req("auth/login","POST",{username:"missing",password:"test"},null));
+    expect(response.status).toBe(401);
+    expect(await response.text()).not.toContain("alice@example.com");
+  });
+  it("strategy deletion filters by the authenticated owner", async () => {
+    await deleteStrategy(req(`strategies/${tradeId}`,"DELETE"),context);
+    const call=databaseRequest();
+    expect(call.url.searchParams.get("user_id")).toBe(`eq.${alice}`);
+    expect(call.init.method).toBe("DELETE");
   });
 });

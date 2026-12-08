@@ -38,14 +38,18 @@ export function Calendar({ report, month }: { report: JournalReport; month: stri
   const start = (new Date(`${month}-01T12:00:00Z`).getUTCDay() + 6) % 7;
   const day = report.daily.find(d => d.date === selected);
   return <section className="panel calendar-panel" aria-labelledby="calendar-title">
-    <div className="panel-heading"><div><h2 id="calendar-title">{monthLabel(month)}</h2><p>ผลการเทรดรายวัน · เวลาไทย</p></div><CalendarDays size={20} className="muted"/></div>
+    <div className="panel-heading"><div><h2 id="calendar-title">{monthLabel(month)}</h2><p>เดือนนี้เทรด {report.summary.total_trades.toLocaleString("th-TH")} รอบ · {report.currency}</p></div><CalendarDays size={20} className="muted"/></div>
     <div className="calendar-grid">
       {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => <span className="weekday" key={d}>{d}</span>)}
       {report.daily.map((d, i) => <button type="button" key={d.date} style={i === 0 ? { gridColumnStart: start + 1 } : undefined} className={`calendar-day ${d.trade_count ? BigInt(d.net_pnl_cents) > BigInt(0) ? "day-win" : BigInt(d.net_pnl_cents) < BigInt(0) ? "day-loss" : "day-flat" : ""} ${selected === d.date ? "selected-day" : ""}`} onClick={() => setSelected(d.date)} aria-pressed={selected === d.date} aria-label={`${d.date}, ${d.trade_count} เทรด, ${money(d.net_pnl_cents, report.currency, true)}`}>
-        <span>{Number(d.date.slice(-2))}</span>{d.trade_count > 0 && <small>{new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(Number(d.net_pnl_cents) / 100)}</small>}
+        <span>{Number(d.date.slice(-2))}</span>{d.trade_count > 0 && <span className="calendar-trade-count">{d.trade_count.toLocaleString("th-TH")} รอบ</span>}{d.trade_count > 0 && <small>{new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(Number(d.net_pnl_cents) / 100)}</small>}
       </button>)}
     </div>
-    <div className="calendar-foot" aria-live="polite">{day ? <><span>{day.date} · {day.trade_count} เทรด</span><strong className={BigInt(day.net_pnl_cents) < BigInt(0) ? "negative" : "positive"}>{money(day.net_pnl_cents, report.currency, true)}</strong></> : <><span>เลือกวันเพื่อดูผลสรุป</span><span className="legend"><i/> กำไร <i className="loss-dot"/> ขาดทุน</span></>}</div>
+    <div className="calendar-foot calendar-summary" aria-live="polite">{day ? <>
+      <div><span>{new Date(`${day.date}T12:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bangkok" })}</span><strong className="calendar-rounds">{day.trade_count ? `เทรดทั้งหมด ${day.trade_count.toLocaleString("th-TH")} รอบ` : "ไม่มีรายการเทรดในวันนี้"}</strong></div>
+      <div className="calendar-net"><span>กำไร / ขาดทุนสุทธิ</span><strong className={BigInt(day.net_pnl_cents) < BigInt(0) ? "negative" : BigInt(day.net_pnl_cents) > BigInt(0) ? "positive" : ""}>{money(day.net_pnl_cents, report.currency, true)}</strong></div>
+    </> : <><span>เลือกวันเพื่อดูจำนวนรอบและผลสรุป</span><span className="legend"><i/> กำไร <i className="loss-dot"/> ขาดทุน</span></>}</div>
+    <p className="calendar-count-note">1 รายการที่ปิดแล้ว = 1 รอบ · นับตามวันปิดเทรด เวลาไทย (UTC+7)</p>
   </section>;
 }
 

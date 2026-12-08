@@ -34,3 +34,38 @@ label,.field-label{line-height:1.7}input,select,textarea{line-height:1.6}
 .profile-intro h2{line-height:1.5}.profile-details dd{line-height:1.8}
 @media(max-width:600px){.metric strong{font-size:24px}.metric small,.mobile-date,.workspace-footer,.calendar-foot,.chart-value span{font-size:12px}.side-tag{font-size:12px}.profile-intro h2{font-size:22px}}
 h1{font-weight:600}.login-card h1{letter-spacing:0}
+
+/* Trade frequency is visible alongside each day's result. */
+.calendar-day{min-height:68px}.calendar-full .calendar-day{min-height:88px}
+.calendar-trade-count{font-size:12px;line-height:1.6;color:var(--foreground);white-space:nowrap}
+.calendar-summary{flex-wrap:wrap;align-items:flex-start;gap:16px}.calendar-summary>div{display:flex;flex-direction:column;gap:5px}.calendar-rounds{color:var(--foreground);font-size:15px}.calendar-net{text-align:right;margin-left:auto}.calendar-net strong{font-size:17px}.calendar-count-note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:16px}
+@media(max-width:600px){.calendar-full .calendar-day{min-height:74px}.calendar-summary{gap:12px}.calendar-rounds{font-size:14px}.calendar-net strong{font-size:16px}.calendar-full .calendar-day small{font-size:11px}}
+/* iOS controls use explicit dimensions rather than platform button styling. */
+button,input,select,textarea{-webkit-text-size-adjust:100%;text-size-adjust:100%}button{appearance:none;-webkit-appearance:none;touch-action:manipulation}button svg{flex-shrink:0;pointer-events:none}input,select,textarea{min-width:0;max-width:100%}input[type=datetime-local]{appearance:none;-webkit-appearance:none;min-height:48px;line-height:1.6}input::-webkit-date-and-time-value{text-align:left;min-height:1.6em}.segmented button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:48px}.signed-amount{display:flex;align-items:center;gap:8px;margin-top:8px}.signed-amount input{margin:0;flex:1;width:0}.signed-amount .icon-button{min-height:48px;border:1px solid var(--border);background:var(--raised);color:var(--green)}.signed-amount .icon-button[aria-pressed=true]{color:var(--red);background:var(--red-dark)}.strategy-delete{margin-top:8px}.strategy-delete p{font-size:14px;margin:12px 0;overflow-wrap:anywhere}.strategy-delete .button-row{flex-wrap:wrap}.strategy-heading{flex-wrap:wrap}.asset-options{max-height:min(380px,55dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.primary-button,.secondary-button,.danger-button{min-height:48px}
+@media(prefers-reduced-motion:no-preference){.asset-options{animation:menu-reveal .16s ease-out}.success-message{animation:feedback-in .24s ease-out}.nav-button,.primary-button,.secondary-button,.icon-button{transition:background .18s,color .18s,transform .12s}.nav-button:active,.primary-button:active,.secondary-button:active,.icon-button:active{transform:scale(.96)}.selected-day{transition:background .18s,border-color .18s}@keyframes menu-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@keyframes feedback-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
+@media(max-width:600px){.form-actions>button{flex:1;min-width:0}.strategy-input-row{flex-wrap:wrap}.strategy-input-row input{flex-basis:100%}}
+/* Approved silver T identity: exact supplied artwork, no redraw. */
+.brand-mark img,.login-brand img{display:block;object-fit:contain;border-radius:8px}.brand-mark{margin-top:22px;margin-bottom:34px}.login-emblem{width:144px;height:144px;border:0;background:transparent;margin-bottom:24px;border-radius:12px;overflow:hidden}.login-emblem img{display:block;width:100%;height:100%;object-fit:contain}.login-brand img{flex-shrink:0}
+@media(max-width:600px){.login-emblem{width:120px;height:120px;margin-bottom:20px}}
+.login-card .login-emblem{width:220px;height:220px;margin:0 auto 28px;border-radius:0;overflow:visible;background:transparent;border:0}.login-card .login-emblem img{object-fit:contain}.login-card h1.sr-only{margin:0}
+@media(max-width:600px){.login-card .login-emblem{width:190px;height:190px;margin-bottom:24px}}
+
+/* A narrow moving specular highlight follows only the statistic card perimeter. */
+@property --metric-light-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.metric{position:relative;isolation:isolate}
+.metric::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--metric-light-angle),transparent 0deg,transparent 265deg,#57d99b26 295deg,#57d99b 326deg,#e0fff0 337deg,transparent 345deg,transparent 360deg);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;opacity:.85}
+.metric:nth-child(2)::before{--metric-light-angle:90deg}.metric:nth-child(3)::before{--metric-light-angle:180deg}.metric:nth-child(4)::before{--metric-light-angle:270deg}
+@media(prefers-reduced-motion:no-preference){.metric::before{animation:metric-border-orbit 6s linear infinite}.metric:nth-child(2)::before{animation-delay:-1.5s}.metric:nth-child(3)::before{animation-delay:-3s}.metric:nth-child(4)::before{animation-delay:-4.5s}}
+@keyframes metric-border-orbit{from{--metric-light-angle:0deg}to{--metric-light-angle:360deg}}
+@media(forced-colors:active){.metric::before{display:none}}
+/* User-requested floating glass navigation, with an opaque fallback. */
+.rail{background:transparent;border:0;pointer-events:none}.rail>*{pointer-events:auto}
+.rail nav{width:64px;padding:8px;gap:10px;border-radius:999px;border:1px solid rgba(205,239,226,.25);background:linear-gradient(135deg,rgba(139,175,161,.16),rgba(18,31,27,.12)),#17231f;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.rail .nav-button{width:48px;min-width:48px;height:48px;min-height:48px;border-radius:50%;color:#b8cec4;background:transparent;border:1px solid transparent;margin:0}
+.rail .nav-button.active{background:linear-gradient(145deg,#7aebba,#3bc58a);color:#092a1b;border-color:#aff6d0}
+.rail .nav-button:not(.active):hover{background:rgba(156,234,198,.12);color:#effff5}
+.rail .nav-add:not(.active){background:rgba(87,217,155,.14);color:#8aefbb;border-color:rgba(124,238,181,.25)}
+@supports ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))){.rail nav{background:linear-gradient(135deg,rgba(155,190,175,.24),rgba(23,38,32,.54));-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}}
+@media(max-width:850px){.rail{inset:auto 0 calc(12px + env(safe-area-inset-bottom));height:66px;padding:0;display:flex;align-items:center;justify-content:center}.rail nav{width:calc(100% - 32px);max-width:410px;height:66px;box-sizing:border-box;padding:8px 10px;gap:4px;justify-content:space-between;flex-direction:row}.workspace{padding-bottom:calc(110px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-transparency:reduce){.rail nav{background:#17231f;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(forced-colors:active){.rail nav{background:Canvas;border-color:CanvasText;backdrop-filter:none}.rail .nav-button{color:ButtonText}.rail .nav-button.active{background:Highlight;color:HighlightText;border-color:Highlight}}

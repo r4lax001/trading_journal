@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, ChevronLeft, LoaderCircle, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, LoaderCircle, Trash2, Minus, Plus, TrendingUp, TrendingDown } from "lucide-react";
 import type { Trade, TradeInput } from "@/lib/backend/validation";
 import { tradeSchema } from "@/lib/backend/validation";
 import { api, ClientError } from "@/lib/client/api";
@@ -17,6 +17,7 @@ export function TradeForm({ trade, currency, onDone, onCancel, onExpired }: { tr
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [side, setSide] = useState(trade?.side ?? "long");
+  const [pnl, setPnl] = useState(trade ? (trade.net_pnl_cents / 100).toFixed(2) : "");
   const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");
   const [strategy, setStrategy] = useState(trade?.strategy ?? "");
   const [file, setFile] = useState<File | null>(null);
@@ -67,7 +68,7 @@ export function TradeForm({ trade, currency, onDone, onCancel, onExpired }: { tr
       <div className="form-section-heading"><h2>รายละเอียดการเทรด</h2><span>เวลาประเทศไทย (UTC+7)</span></div>
       <div className="form-grid">
         <AssetPicker value={symbol} onChange={setSymbol}/>
-        <div><span className="field-label">ทิศทาง</span><div className="segmented">{(["long", "short"] as const).map(s => <button key={s} type="button" aria-pressed={side === s} className={side === s ? "is-selected" : ""} onClick={() => setSide(s)}>{s === "long" ? "Long / Buy" : "Short / Sell"}</button>)}</div></div>
+        <div><span className="field-label">ทิศทาง</span><div className="segmented">{(["long", "short"] as const).map(s => <button key={s} type="button" aria-pressed={side === s} className={side === s ? "is-selected" : ""} onClick={() => setSide(s)}>{s === "long" ? <TrendingUp size={17}/> : <TrendingDown size={17}/>} {s === "long" ? "Long / Buy" : "Short / Sell"}</button>)}</div></div>
         <label>เวลาเปิด<input name="opened_at" type="datetime-local" required defaultValue={thaiDate(trade?.opened_at)}/></label>
         <label>เวลาปิด<input name="closed_at" type="datetime-local" required defaultValue={thaiDate(trade?.closed_at)}/></label>
         <label>ราคาเข้า<input name="entry_price" type="number" inputMode="decimal" min="0.00000001" max="1000000000" step="any" required defaultValue={trade?.entry_price}/></label>
@@ -78,8 +79,8 @@ export function TradeForm({ trade, currency, onDone, onCancel, onExpired }: { tr
       <div className="form-section-heading"><h2>ผลลัพธ์</h2><span>ยอดสุทธิที่ได้รับจริง</span></div>
       <div className="form-grid">
         <label>สกุลเงิน<select name="currency" defaultValue={trade?.currency ?? currency}>{["USD", "THB", "EUR", "GBP"].map(c => <option key={c}>{c}</option>)}</select></label>
-        <label>กำไร / ขาดทุนสุทธิ<input name="gross_pnl" type="number" inputMode="decimal" step="0.01" min="-10000000" max="10000000" required placeholder="0.00" defaultValue={trade ? (trade.net_pnl_cents / 100).toFixed(2) : undefined}/></label>
-      </div><p className="field-help">ใส่ยอดสุทธิจากโบรกเกอร์ ขาดทุนใช้เครื่องหมายลบ ระบบจะไม่หักค่าใช้จ่ายเพิ่ม</p>
+        <div><label htmlFor="net-pnl">กำไร / ขาดทุนสุทธิ</label><div className="signed-amount"><button type="button" className="icon-button" aria-label="สลับกำไรหรือขาดทุน" aria-pressed={pnl.startsWith("-")} onClick={() => setPnl(pnl.startsWith("-") ? pnl.slice(1) : `-${pnl}`)}>{pnl.startsWith("-") ? <Minus size={20}/> : <Plus size={20}/>}</button><input id="net-pnl" name="gross_pnl" type="text" inputMode="decimal" required placeholder="0.00" value={pnl} onChange={e => setPnl(e.target.value.replace(/−/g, "-"))} aria-describedby="pnl-help"/></div></div>
+      </div><p id="pnl-help" className="field-help">แตะปุ่ม + / − เพื่อสลับกำไรหรือขาดทุน แล้วกรอกยอดสุทธิ ระบบจะไม่หักค่าใช้จ่ายเพิ่ม</p>
       <StrategyPicker value={strategy} onChange={setStrategy} onExpired={onExpired}/>
       <label>บันทึก <span className="optional">(ไม่บังคับ)</span><textarea name="notes" rows={4} maxLength={5000} placeholder="เหตุผลที่เข้าเทรด สิ่งที่ทำได้ดี และสิ่งที่อยากปรับปรุง…" defaultValue={trade?.notes}/></label>
       <div className="form-section-heading"><h2>รูปประกอบเทรด</h2><span>แสดงเป็นรูปเล็กในหน้าหลัก</span></div>

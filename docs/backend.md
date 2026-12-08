@@ -125,3 +125,13 @@ Apply `supabase/migrations/202612030003_profiles.sql` once in the Supabase SQL E
 - DELETE /api/profile/avatar: remove own avatar reference and storage object.
 
 The client renews avatar URLs every four minutes. Photo deletion/cleanup is best effort after successful reference updates; a storage outage can leave an unreferenced object. Profile deletion cascades with the auth user, but account deletion needs separate storage cleanup, as with trade images. Signed links already issued remain usable until their expiry.
+
+## December 8: mobile fixes and username rollout
+
+Apply migration `202612080004_mobile_usernames.sql` AFTER migrations 001–003. Before deploying the new login UI, assign each existing account a username using `supabase/assign_username.sql`: change the two example values for each account and run as project owner. No usernames are auto-assigned. Names are 3–30 ASCII letters/digits/underscores, case-insensitive, stored lowercase and globally unique. Auth users and passwords remain unchanged. The app no longer accepts email login; Supabase email identities remain internal for password verification. Existing sessions remain valid.
+
+Add SUPABASE_SECRET_KEY to the server's .env.local and Vercel production environment, using the project's Supabase secret key. Never use NEXT_PUBLIC_ for this key and never commit it. Restart local server/redeploy Vercel after setting it. The secret client is confined to the username resolver RPC; actual password authentication still uses the publishable client, and all data endpoints retain user JWT/RLS. Resolver execution is denied to anon/authenticated, and the username table is only owner-editable through dashboard/SQL. Ordinary users can only read their own mapping. Missing migration/key causes login to fail closed with 503. Wrong usernames/passwords return the same 401 message.
+
+Strategy DELETE /api/strategies/[id] is owner-scoped. It deletes the library entry, not historical trade text. Unchanged strategy values on edited historical trades no longer recreate removed library entries. Explicitly reusing a strategy in a new trade can remember it again.
+
+Mobile: ignore blur with null relatedTarget in asset picker (touch can blur before click), keep outside pointer dismissal. Signed P&L uses decimal text input plus an explicit +/- control for iOS keyboards, with existing exact-cent validation and bounds. Native button appearance and datetime sizing are normalized. Touch targets remain >=44px high. Short press/menu/success animations respect reduced-motion preference.

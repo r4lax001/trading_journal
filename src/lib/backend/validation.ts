@@ -51,5 +51,5 @@ export const reportSchema = z.strictObject({
   return days >= 0 && days <= 365;
 }, { message: "Date range must be ordered and at most 366 days", path: ["to"] });
 
-export const loginSchema = z.strictObject({ email: z.email().max(254), password: z.string().min(1).max(256) });
+export const loginSchema = z.strictObject({ username: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9_]{2,29}$/), password: z.string().min(1).max(256) });
 export const refreshSchema = z.strictObject({ refresh_token: z.string().min(1).max(4096) });

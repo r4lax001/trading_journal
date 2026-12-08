@@ -35,15 +35,16 @@ beforeAll(async () => {
   // Minimal Supabase Auth contract only; the production migration is unmodified.
   // Policies, constraints, grants, triggers and report SQL run in real Postgres.
   await db.exec(`
+    create role service_role nologin bypassrls;
     create role anon nologin;
     create role authenticated nologin;
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, email text);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
-    insert into auth.users values ('${alice}'), ('${bob}');
+    insert into auth.users(id,email) values ('${alice}','alice@example.com'), ('${bob}','bob@example.com');
   `);
   await db.exec(readFileSync(new URL("../supabase/migrations/202612030001_trading_journal.sql", import.meta.url), "utf8"));
   await db.exec(`
@@ -57,9 +58,10 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync(new URL("../supabase/migrations/202612030002_strategies_images.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/migrations/202612030003_profiles.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/202612080004_mobile_usernames.sql", import.meta.url), "utf8"));
 });
 beforeEach(async () => {
-  await db.exec("reset role; truncate public.trades, public.strategies, public.profiles, storage.objects");
+  await db.exec("reset role; truncate public.login_usernames, public.trades, public.strategies, public.profiles, storage.objects");
   await asUser(alice);
 });
 afterAll(async () => { await db?.close(); });
@@ -110,7 +112,7 @@ describe("database permissions and lifecycle", () => {
     await db.exec("reset role");
     await db.query("delete from auth.users where id = $1", [alice]);
     expect((await db.query("select * from trades")).rows).toHaveLength(0);
-    await db.query("insert into auth.users values ($1)", [alice]);
+    await db.query("insert into auth.users(id,email) values ($1,'alice@example.com')", [alice]);
   });
 });
 
@@ -243,5 +245,33 @@ describe("private profiles", () => {
     await expect(db.query("insert into storage.objects(bucket_id,name) values ('profile-images',$1)",[path])).rejects.toThrow();
     await asUser(alice);
     expect((await db.query("delete from storage.objects where name=$1 returning *", [path])).rows).toHaveLength(1);
+  });
+});
+
+
+describe("username and strategy permissions", () => {
+  it("only the owner/admin can assign usernames and only service role can resolve emails", async () => {
+    await db.exec("reset role");
+    await db.query("insert into public.login_usernames values ($1,'alice')", [alice]);
+    await asUser(alice);
+    expect((await db.query("select username from public.login_usernames")).rows).toEqual([{username:"alice"}]);
+    await expect(db.query("update public.login_usernames set username='changed'")).rejects.toThrow();
+    await expect(db.query("select public.resolve_login_username('alice')")).rejects.toThrow();
+    await asUser(bob);
+    expect((await db.query("select * from public.login_usernames")).rows).toHaveLength(0);
+    await asUser(bob,"anon");
+    await expect(db.query("select public.resolve_login_username('alice')")).rejects.toThrow();
+    await asUser(alice,"service_role");
+    expect((await db.query("select public.resolve_login_username('ALICE') as email")).rows).toEqual([{email:"alice@example.com"}]);
+  });
+  it("deletes only own strategy and preserves history without resurrecting it on a notes edit", async () => {
+    const t = await insert({strategy:"Test"});
+    await asUser(bob);
+    expect((await db.query("delete from public.strategies returning id")).rows).toHaveLength(0);
+    await asUser(alice);
+    await db.exec("delete from public.strategies");
+    await db.query("update public.trades set strategy='Test',notes='updated' where id=$1",[t.id]);
+    expect((await db.query("select * from public.strategies")).rows).toHaveLength(0);
+    expect((await db.query("select strategy from public.trades")).rows).toEqual([{strategy:"Test"}]);
   });
 });
