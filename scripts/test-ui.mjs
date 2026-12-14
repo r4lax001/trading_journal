@@ -10,6 +10,12 @@ await page.route('**/api/**',async route=>{
  const req=route.request(),url=new URL(req.url()),path=url.pathname;
  let data;
  if(path==='/api/auth/login') data={data:{session}};
+ else if(path==='/api/leaderboard')data={data:[
+   {name:'Pat',net:'70000',me:true,trades:32},
+   {name:'Korn',net:'50000',me:false,trades:24},
+   {name:'Mew',net:'-16000',me:false,trades:18},
+   {name:'Ann',net:'-18000',me:false,trades:0}
+ ]};
  else if(path==='/api/profile'){if(req.method()==='PUT')profile.display_name=req.postDataJSON().display_name;data={data:profile};}
  else if(path==='/api/profile/avatar'){profile.avatar_path=req.method()==='DELETE'?null:'owner/avatar.png';profile.avatar_url=profile.avatar_path?image:null;data={data:profile};}
  else if(path.startsWith('/api/strategies/')&&req.method()==='DELETE'){strategies=[];await route.fulfill({status:204});return;}
@@ -39,6 +45,25 @@ try{
  await page.getByLabel('รหัสผ่าน',{exact:true}).fill('test-only');
  await page.getByRole('button',{name:'เข้าสู่ระบบ',exact:true}).click();
  await page.getByText('เริ่มต้นจากเทรดแรกของคุณ').waitFor();
+ await page.locator('nav').getByRole('button',{name:'Leaderboard'}).click();
+ const podium=page.getByRole('region',{name:'อันดับสูงสุด'});
+ await podium.waitFor();
+ assert.equal(await page.getByRole('row').count(),5);
+ assert.doesNotMatch(await podium.innerText(),/32|24|18 trades/);
+ assert.equal(await podium.getByText('+$700',{exact:true}).count(),1);
+ assert.equal(await podium.getByText('−$160',{exact:true}).count(),1);
+ assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['#','Member','Net P&L','Trades']);
+ for(const width of [1440,320,390]){
+   await page.setViewportSize({width,height:900});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.screenshot({path:'.impeccable/review/board-'+width+'.png',fullPage:true});
+ }
+ await page.getByRole('button',{name:'Members',exact:true}).click();
+ assert.equal(await page.getByRole('row').nth(1).getByText('Ann').count(),1);
+ await page.getByLabel('สกุลเงินอันดับ').selectOption('THB');
+ await page.getByText('+฿700',{exact:true}).waitFor();
+ await page.getByLabel('กลับหน้าภาพรวม').click();
+ await page.setViewportSize({width:1440,height:1000});
  await page.evaluate(()=>window.scrollTo(0,0)); await page.screenshot({path:'.impeccable/review/desktop-empty.png',fullPage:true});
  await page.getByRole('button',{name:'บันทึกเทรดแรก',exact:true}).click();
  await page.getByRole('button',{name:/สินทรัพย์ XAUUSD/}).click();

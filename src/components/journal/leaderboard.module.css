@@ -1,0 +1,47 @@
+.board {max-width:780px;margin:auto;font-variant-numeric:tabular-nums;text-align:center}
+.board header,.switch,.filter,.board button,.place,.score,.initial,.row>span:nth-child(2){display:flex;align-items:center;justify-content:center}
+.board header{justify-content:space-between;margin-bottom:18px}
+.board h1{font-size:clamp(23px,4vw,30px);font-weight:500}
+.board button,.filter select{min-height:44px;min-width:44px;border-radius:10px}
+.board button:hover,.filter select:hover{background:#ffffff0b}
+.switch{border:1px solid var(--border);background:#101315;border-radius:13px;padding:4px}
+.switch button{flex:1;color:var(--muted);font-size:15px}
+.switch button[aria-pressed=true]{background:#273330;color:#edfff7;box-shadow:inset 0 0 0 1px #a4ebcb38}
+.filter{gap:10px;font-size:13px;color:var(--muted);margin:8px auto 12px}
+.filter select{width:84px;color:var(--foreground);padding:0 6px;cursor:pointer}
+.board p button{margin:auto;color:var(--green)}
+.podium{display:flex;justify-content:center;align-items:end;max-width:590px;margin:auto;background:radial-gradient(ellipse at 50% 94%,#30e49115,transparent 68%)}
+.place{width:33.333%;flex-direction:column;min-width:0;--height:88px;--shine:#c2c7cd}
+.board [data-place="1"]{--accent:#66fbbc;--height:120px;--shine:#98ffdc;z-index:1}
+.board [data-place="2"]{--accent:#9ec8ee;order:-1}
+.board [data-place="3"]{--accent:#dcb4ea;--height:72px}
+.place svg{color:#ffd263;fill:#b077164d;filter:drop-shadow(0 1px 6px #e9b23c38);margin-bottom:8px}
+.initial{width:32px;aspect-ratio:1;flex:none;border-radius:50%;border:1px solid var(--accent,#819091);background:linear-gradient(135deg,color-mix(in srgb,var(--accent,#819091) 46%,#192023),#1b2026);font-weight:500}
+.place .initial{width:48px;font-size:21px}
+.place:first-child .initial{width:56px;border-width:2px;box-shadow:0 0 20px #5affb727}
+.place strong{max-width:95%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500;margin:4px auto}
+.score{flex-direction:column;background:#12181adc;box-shadow:inset 0 0 0 1px #ffffff26;border-radius:11px;min-width:72%;max-width:97%;padding:6px;font-size:clamp(13px,3.6vw,17px);font-weight:500;margin-bottom:26px;overflow-wrap:anywhere}
+.win{color:#65ecac}
+.loss{color:var(--red)}
+.block{position:relative;width:100%;height:var(--height);background:linear-gradient(180deg,transparent 40%,var(--background)),linear-gradient(103deg,#53575b,#24282c 35%,#171b1e 75%,#3c4043);box-shadow:inset 0 1px 1px var(--shine),0 -5px 18px #0004}
+.block:before,.block:after{content:"";position:absolute;bottom:100%;inset-inline:0;height:13px;clip-path:polygon(13% 0,87% 0,100% 100%,0 100%);background:linear-gradient(174deg,#63696e,var(--shine),#62686e)}
+.block:after{height:2px;background:linear-gradient(90deg,transparent,var(--shine),transparent);box-shadow:0 0 12px var(--shine);clip-path:none}
+.block b{font:600 46px/1 var(--font-kanit),sans-serif;display:inline-block;margin-top:12px;color:transparent;background:linear-gradient(#fff,#85898e 73%,#52565b);background-clip:text;filter:drop-shadow(1px 3px 2px #0009)}
+.list{text-align:left;margin-top:14px}
+.list h2{font-size:20px;font-weight:500;margin-bottom:10px}
+.list h2 span{font-size:14px;color:var(--muted);margin-left:6px}
+.row{display:grid;grid-template-columns:6% minmax(0,1fr) 32% 16%;text-align:right;align-items:center;padding:12px 10px;border-bottom:1px solid var(--border);font-size:15px;min-height:62px;overflow-wrap:anywhere}
+.row>span{min-width:0;padding-left:4px}
+.row>span:first-child{text-align:left;padding:0;color:var(--muted)}
+.row>span:nth-child(2){text-align:left;justify-content:start;gap:9px}
+.row:first-child{min-height:40px;color:var(--muted);font-size:13px}
+.row[data-me=true]{background:#57d99b0f;border-radius:10px;box-shadow:inset 0 0 0 1px #57d99b47;border-color:transparent}
+.row small{display:block;color:var(--green);font-size:12px}
+@media(max-width:540px){
+  .row{font-size:13px;padding:10px 5px;grid-template-columns:6% minmax(0,1fr) 34% 16%}
+  .row:first-child{font-size:12px}
+  .row .initial{width:26px}
+  .row>span:nth-child(2){gap:5px}
+  .place strong{font-size:14px}
+}
+@media(max-width:380px){.row .initial{display:none}.row{font-size:12px}}

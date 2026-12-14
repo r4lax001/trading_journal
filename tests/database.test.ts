@@ -59,6 +59,7 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL("../supabase/migrations/202612030002_strategies_images.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/migrations/202612030003_profiles.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/migrations/202612080004_mobile_usernames.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/202612140005_leaderboard.sql", import.meta.url), "utf8"));
 });
 beforeEach(async () => {
   await db.exec("reset role; truncate public.login_usernames, public.trades, public.strategies, public.profiles, storage.objects");
@@ -67,6 +68,24 @@ beforeEach(async () => {
 afterAll(async () => { await db?.close(); });
 
 describe("database permissions and lifecycle", () => {
+  it("shares only currency-specific totals with assigned members, ordered by net", async () => {
+    const board = async () => (await db.query<{board: unknown}>("select journal_leaderboard('USD') as board")).rows[0].board;
+    await expect(board()).rejects.toThrow();
+    await db.exec(`reset role; insert into login_usernames values ('${alice}','alice'), ('${bob}','bobby')`);
+    await asUser(alice);
+    await db.exec("insert into profiles(display_name) values ('Pat')");
+    await insert();
+    await insert({ gross_pnl_cents: -11000, fees_cents: 100 });
+    await insert({ currency: "EUR" });
+    await expect(board()).resolves.toEqual([
+      { name: "bobby", me: false, profit: "0", loss: "0", trades: 0 },
+      { name: "Pat", me: true, profit: "10000", loss: "-11100", trades: 2 },
+    ]);
+    await asUser(bob);
+    expect((await db.query("select * from trades")).rows).toHaveLength(0);
+    await asUser(alice, "anon");
+    await expect(board()).rejects.toThrow();
+  });
   it("computes net P&L and defaults ownership", async () => {
     const row = await insert();
     expect(row.net_pnl_cents).toBe(10000);

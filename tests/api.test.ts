@@ -1,3 +1,4 @@
+import { GET as leaderboard } from "@/app/api/leaderboard/route";
 import { DELETE as deleteStrategy } from "@/app/api/strategies/[id]/route";
 import { GET as profileGet, PUT as profilePut } from "@/app/api/profile/route";
 import { POST as avatarPost, DELETE as avatarDelete } from "@/app/api/profile/avatar/route";
@@ -43,6 +44,7 @@ beforeEach(() => {
     if (url.includes("/auth/v1/user")) return reply(user);
     if (url.includes("/auth/v1/token")) return reply(session);
     if (url.includes("/auth/v1/logout")) return new Response(null, { status: 204 });
+    if (url.includes("/rpc/journal_leaderboard")) return reply([{ name: "Pat", me: true, trades: 2, profit: "10000", loss: "-2000" }]);
     if (url.includes("/rpc/journal_report")) return reply({ summary: { total_trades: 1 }, daily: [] });
     if (init?.method === "POST" || init?.method === "PATCH" || init?.method === "DELETE") return reply([row]);
     return reply([row], 200, { "Content-Range": "0-0/1" });
@@ -218,4 +220,9 @@ describe("username login and strategy deletion", () => {
     expect(call.url.searchParams.get("user_id")).toBe(`eq.${alice}`);
     expect(call.init.method).toBe("DELETE");
   });
+});
+
+it("returns only the current net balance and member details on the leaderboard", async () => {
+  const response = await leaderboard(req("leaderboard?currency=USD"));
+  expect(await response.json()).toEqual({ data: [{ name: "Pat", me: true, trades: 2, net: "8000" }] });
 });

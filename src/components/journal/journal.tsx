@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, Plus, RefreshCw, UserRound } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, Plus, RefreshCw, Trophy, UserRound } from "lucide-react";
 import { api, ClientError, loadSession, login, logout, saveSession, type Session } from "@/lib/client/api";
 import { dateLabel, money, monthLabel, monthNow, monthRange, shiftMonth } from "@/lib/client/format";
 import type { Trade } from "@/lib/backend/validation";
@@ -12,7 +12,9 @@ import { AssetBadge } from "./asset-picker";
 import { TradeImage } from "./trade-image";
 import { AccountProfile, Avatar, type Profile } from "./profile";
 
-type View = "overview" | "trades" | "add" | "calendar" | "profile";
+import { Leaderboard } from "./leaderboard";
+
+type View = "overview" | "trades" | "add" | "calendar" | "leaderboard" | "profile";
 export default function Journal() {
   const [session, setSession] = useState<Session | null>(null), [ready, setReady] = useState(false);
   const [view, setView] = useState<View>("overview"), [month, setMonth] = useState("");
@@ -68,12 +70,12 @@ export default function Journal() {
   if (!session) return <Login onLogin={s => { setSession(s); setView("overview"); }}/ >;
   const navigation = [
     { key: "overview", title: "ภาพรวม", Icon: LayoutDashboard }, { key: "trades", title: "ประวัติเทรด", Icon: BookOpen },
-    { key: "add", title: "เพิ่มเทรด", Icon: Plus }, { key: "calendar", title: "ปฏิทิน", Icon: CalendarDays }, { key: "profile", title: "บัญชี", Icon: UserRound },
+    { key: "add", title: "เพิ่มเทรด", Icon: Plus }, { key: "calendar", title: "ปฏิทิน", Icon: CalendarDays }, { key: "leaderboard", title: "Leaderboard", Icon: Trophy }, { key: "profile", title: "บัญชี", Icon: UserRound },
   ] as const;
   return <div className="app-shell"><a href="#main" className="skip-link">ข้ามไปเนื้อหา</a>
     <aside className="rail"><div className="brand-mark" title="Trading Journal"><Image src="/images/t-logo-silver-transparent.png" alt="Trading Journal" width={48} height={48}/></div><nav aria-label="เมนูหลัก">{navigation.map(({ key, title, Icon }) => <button key={key} className={`nav-button ${key === view ? "active" : ""} ${key === "add" ? "nav-add" : ""}`} title={title} aria-label={title} aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}><Icon size={22}/></button>)}</nav><span className="rail-bottom">TJ</span></aside>
     <main id="main" className="workspace">
-      {view === "add" ? <TradeForm key={editing?.id ?? "new"} trade={editing} currency={currency} onCancel={() => navigate("overview")} onExpired={expire} onDone={message => { navigate("overview"); setNotice(message); void refresh(); }}/ > : <>
+      {view === "leaderboard" ? <Leaderboard initialCurrency={currency} onBack={() => navigate("overview")} onExpired={expire}/> : view === "add" ? <TradeForm key={editing?.id ?? "new"} trade={editing} currency={currency} onCancel={() => navigate("overview")} onExpired={expire} onDone={message => { navigate("overview"); setNotice(message); void refresh(); }}/ > : <>
       <header className="page-header"><div>{view !== "profile" && <p className="brand-name">Trading Journal</p>}<h1>{view === "overview" ? "Overview" : view === "trades" ? "Trade journal" : view === "calendar" ? "Trading calendar" : "โปรไฟล์ของคุณ"}</h1><p className="header-description">{view === "overview" ? "ทุกเทรดคือข้อมูล สำหรับการทบทวนครั้งต่อไป" : view === "trades" ? "ทบทวนเหตุผลและผลลัพธ์ของแต่ละเทรด" : view === "calendar" ? "มองเห็นผลลัพธ์ในแต่ละวัน" : "พื้นที่บันทึกการเทรดส่วนตัวของคุณ"}</p></div><button className="avatar-button" aria-label="เปิดบัญชี" onClick={() => navigate("profile")}><Avatar url={profile?.avatar_url} name={profile?.display_name}/></button></header>
       {view !== "profile" && <div className="toolbar"><div className="month-control"><button aria-label="เดือนก่อนหน้า" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={18}/></button><span>{monthLabel(month)}</span><button aria-label="เดือนถัดไป" onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={18}/></button></div><div className="toolbar-right"><select aria-label="สกุลเงิน" value={currency} onChange={e => { setCurrency(e.target.value); setPage(1); }}>{["USD", "THB", "EUR", "GBP"].map(c => <option key={c}>{c}</option>)}</select><button className="icon-button" aria-label="โหลดข้อมูลใหม่" disabled={busy} onClick={refresh}><RefreshCw size={18} className={busy ? "spin" : ""}/></button><button className="primary-button desktop-add" onClick={() => navigate("add")}><Plus size={18}/> เพิ่มเทรด</button></div></div>}
       {notice && <p role="status" className="success-message">{notice}</p>}
