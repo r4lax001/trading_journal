@@ -64,7 +64,7 @@ export function AccountProfile({ profile, email, loadError, reload, onExpired, o
     <section className="profile-details" aria-labelledby="account-details"><h2 id="account-details">ข้อมูลบัญชี</h2><dl>
       <div><Mail size={20}/><div><dt>อีเมลบัญชี</dt><dd>{email}</dd></div></div>
       <div><Clock3 size={20}/><div><dt>เขตเวลารายงาน</dt><dd>Asia/Bangkok <span>UTC+7</span></dd></div></div>
-      <div><ShieldCheck size={20}/><div><dt>พื้นที่ส่วนตัว</dt><dd>บันทึกและรูปภาพแสดงเฉพาะบัญชีของคุณ</dd></div></div>
+      <div><ShieldCheck size={20}/><div><dt>พื้นที่ส่วนตัว</dt><dd>สมาชิกเห็นชื่อและรูปโปรไฟล์ใน Leaderboard ส่วนบันทึกและรูปเทรดเห็นได้เฉพาะคุณ</dd></div></div>
     </dl><button className="secondary-button profile-logout" disabled={busy} onClick={async () => { setBusy(true); await onLogout(); }}><LogOut size={18}/> ออกจากระบบ</button></section>
   </section>;
 }

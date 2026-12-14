@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, RefreshCw, Trophy } from "lucide-react";
 import { api, ClientError } from "@/lib/client/api";
 import { money } from "@/lib/client/format";
+import { Avatar } from "./profile";
 import styles from "./leaderboard.module.css";
 
-type Member = { name: string; me: boolean; net: string; trades: number };
+type Member = { avatar_url: string | null; name: string; me: boolean; net: string; trades: number };
 type Props = { initialCurrency: string; onBack: () => void; onExpired: () => void };
 
-function Initial({ name }: { name: string }) {
-  return <span aria-hidden className={styles.initial}>{Array.from(name)[0]?.toUpperCase()}</span>;
+function MemberAvatar({ name, avatar_url }: Pick<Member, "name" | "avatar_url">) {
+  return <span aria-hidden className={styles.initial}><Avatar name={name} url={avatar_url}/></span>;
 }
 
 function amount(cents: string, currency: string) {
@@ -22,10 +23,10 @@ function Net({ net, currency }: { net: string; currency: string }) {
 
 function Podium({ members, currency }: { members: Member[]; currency: string }) {
   return <section className={styles.podium} aria-label="อันดับสูงสุด">
-    {members.slice(0, 3).map(({ name, net }, index) =>
+    {members.slice(0, 3).map(({ name, avatar_url, net }, index) =>
       <div key={index} data-place={index+1} className={styles.place}>
         {index === 0 && <Trophy size={30} aria-hidden/>}
-        <Initial name={name}/>
+        <MemberAvatar name={name} avatar_url={avatar_url}/>
         <strong title={name}>{name}</strong>
         <div className={styles.score}>
           <Net net={net} currency={currency}/>
@@ -88,10 +89,10 @@ export function Leaderboard({ initialCurrency, onBack, onExpired }: Props) {
           <div role="row" className={styles.row}>
             {["#", "Member", "Net P&L", "Trades"].map(label => <span role="columnheader" key={label}>{label}</span>)}
           </div>
-          {rows?.map(({ name, rank, net, trades, me }) =>
+          {rows?.map(({ name, avatar_url, rank, net, trades, me }) =>
             <div role="row" key={rank} className={styles.row} data-me={me} data-place={rank}>
               <span role="cell">{rank}</span>
-              <span role="cell"><Initial name={name}/><span>{name}{me && <small>คุณ</small>}</span></span>
+              <span role="cell"><MemberAvatar name={name} avatar_url={avatar_url}/><span>{name}{me && <small>คุณ</small>}</span></span>
               <span role="cell"><Net net={net} currency={currency}/></span>
               <span role="cell">{trades}</span>
             </div>)}

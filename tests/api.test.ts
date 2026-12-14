@@ -224,5 +224,18 @@ describe("username login and strategy deletion", () => {
 
 it("returns only the current net balance and member details on the leaderboard", async () => {
   const response = await leaderboard(req("leaderboard?currency=USD"));
-  expect(await response.json()).toEqual({ data: [{ name: "Pat", me: true, trades: 2, net: "8000" }] });
+  expect(await response.json()).toEqual({ data: [{ name: "Pat", me: true, trades: 2, net: "8000", avatar_url: null }] });
+});
+
+it("signs only current profile images and matches them by path", async () => {
+  const path = `${bob}/${tradeId}.png`;
+  const member = { me: false, trades: 0, profit: "0", loss: "0" };
+  upstream.mockResolvedValueOnce(reply(user)).mockResolvedValueOnce(reply([
+    { ...member, name: "A", avatar_path: "../other.png" },
+    { ...member, name: "B", avatar_path: path },
+  ])).mockResolvedValueOnce(reply([{ path, signedURL: "/object/sign/profile-images/test?token=mock", error: null }]));
+  const result = await (await leaderboard(req("leaderboard"))).json();
+  expect(result.data[0].avatar_url).toBeNull();
+  expect(result.data[1].avatar_url).toContain("token=mock");
+  expect(JSON.parse(upstream.mock.calls[2][1].body)).toMatchObject({ paths: [path], expiresIn: 300 });
 });

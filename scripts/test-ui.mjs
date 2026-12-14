@@ -11,7 +11,7 @@ await page.route('**/api/**',async route=>{
  let data;
  if(path==='/api/auth/login') data={data:{session}};
  else if(path==='/api/leaderboard')data={data:[
-   {name:'Pat',net:'70000',me:true,trades:32},
+   {name:'Pat',avatar_url:'/images/t-logo-silver-transparent.png',net:'70000',me:true,trades:32},
    {name:'Korn',net:'50000',me:false,trades:24},
    {name:'Mew',net:'-16000',me:false,trades:18},
    {name:'Ann',net:'-18000',me:false,trades:0}
@@ -48,6 +48,8 @@ try{
  await page.locator('nav').getByRole('button',{name:'Leaderboard'}).click();
  const podium=page.getByRole('region',{name:'อันดับสูงสุด'});
  await podium.waitFor();
+ await page.locator('[role="table"] img').evaluate(img=>img.decode());
+ await podium.locator('img').evaluate(img=>img.decode());
  assert.equal(await page.getByRole('row').count(),5);
  assert.doesNotMatch(await podium.innerText(),/32|24|18 trades/);
  assert.equal(await podium.getByText('+$700',{exact:true}).count(),1);
@@ -55,6 +57,7 @@ try{
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['#','Member','Net P&L','Trades']);
  for(const width of [1440,320,390]){
    await page.setViewportSize({width,height:900});
+   assert.ok(await page.locator('[role="table"] img').isVisible());
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.screenshot({path:'.impeccable/review/board-'+width+'.png',fullPage:true});
  }

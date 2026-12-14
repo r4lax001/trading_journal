@@ -60,6 +60,7 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL("../supabase/migrations/202612030003_profiles.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/migrations/202612080004_mobile_usernames.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/migrations/202612140005_leaderboard.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/202612140006_leaderboard_avatars.sql", import.meta.url), "utf8"));
 });
 beforeEach(async () => {
   await db.exec("reset role; truncate public.login_usernames, public.trades, public.strategies, public.profiles, storage.objects");
@@ -73,13 +74,13 @@ describe("database permissions and lifecycle", () => {
     await expect(board()).rejects.toThrow();
     await db.exec(`reset role; insert into login_usernames values ('${alice}','alice'), ('${bob}','bobby')`);
     await asUser(alice);
-    await db.exec("insert into profiles(display_name) values ('Pat')");
+    await db.exec(`insert into profiles(display_name,avatar_path) values ('Pat','${alice}/${bob}.jpg')`);
     await insert();
     await insert({ gross_pnl_cents: -11000, fees_cents: 100 });
     await insert({ currency: "EUR" });
     await expect(board()).resolves.toEqual([
-      { name: "bobby", me: false, profit: "0", loss: "0", trades: 0 },
-      { name: "Pat", me: true, profit: "10000", loss: "-11100", trades: 2 },
+      { name: "bobby", avatar_path: null, me: false, profit: "0", loss: "0", trades: 0 },
+      { name: "Pat", avatar_path: `${alice}/${bob}.jpg`, me: true, profit: "10000", loss: "-11100", trades: 2 },
     ]);
     await asUser(bob);
     expect((await db.query("select * from trades")).rows).toHaveLength(0);
